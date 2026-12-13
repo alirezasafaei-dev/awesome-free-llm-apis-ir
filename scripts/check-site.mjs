@@ -431,7 +431,7 @@ for (const slug of ["free-llm-api", "llm-api-rate-limit-429", "api-key-security"
   if (sitemap.includes(oldUrl) || !builtIndex.includes('href="' + target + '"')) {
     throw new Error("Migrated guide still indexed or missing from home: " + slug);
   }
-  if (slug !== "api-key-security") {
+  if (slug === "llm-api-rate-limit-429") {
     movedTranslations.set(canonicalOrigin + "guides/en/en-" + slug + "/", target);
   }
 }
@@ -451,6 +451,13 @@ for (const entry of urlEntries) {
   // Must include x-default
   if (!hreflangs.includes("x-default")) throw new Error(`Sitemap ${entry.loc} missing x-default hreflang`);
   
+  if (entry.loc === canonicalOrigin + "guides/en/en-free-llm-api/") {
+    const html = await readFile(path.join(guidesDir, "en/en-free-llm-api/index.html"), "utf8");
+    if (hreflangs.length !== 2 || !hreflangs.includes("en") || hrefs.some(href => href !== entry.loc) ||
+        html.includes('hreflang="fa-IR"') || !html.includes('href="https://persiantoolbox.ir/blog/free-llm-api"')) {
+      throw new Error("The English comparison must link to the related Persian guide without marking it as a translation");
+    }
+  }
   const movedTarget = movedTranslations.get(entry.loc);
   if (movedTarget) {
     const expected = new Map([["fa-IR", movedTarget], ["x-default", movedTarget], ["en", entry.loc]]);
