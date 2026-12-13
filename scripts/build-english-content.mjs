@@ -203,6 +203,7 @@ function articlePage(article) {
   const title = metadata.title;
   const description = metadata.description;
   const translationKey = metadata.translation_key;
+  const relatedPersianGuide = translationKey === "free-llm-api";
   const pair = translationKey ? getTranslationPair(translationKey) : null;
   const faUrl = pair ? resolveUrl(pair.fa) : null;
   const bodyHtml = markdownToHtml(body);
@@ -251,7 +252,7 @@ function articlePage(article) {
 
   const structuredData = { "@context": "https://schema.org", "@graph": graph };
 
-  const hreflang = pair
+  const hreflang = pair && !relatedPersianGuide
     ? hreflangLinks([
         { hreflang: "fa-IR", href: faUrl },
         { hreflang: "en", href: canonicalUrl },
@@ -262,7 +263,9 @@ function articlePage(article) {
         { hreflang: "x-default", href: canonicalUrl }
       ]);
 
-  const switcher = pair ? languageSwitcher("en", faUrl) : "";
+  const switcher = relatedPersianGuide
+    ? '<a href="https://persiantoolbox.ir/blog/free-llm-api" lang="fa" dir="rtl">راهنمای فارسی انتخاب API</a>'
+    : pair ? languageSwitcher("en", faUrl) : "";
 
   return `<!doctype html>
 <html lang="en" dir="ltr">
@@ -383,7 +386,7 @@ const sitemapEntries = articles
   .filter((article) => !sitemap.includes(`<loc>${article.metadata.canonical_target}</loc>`))
   .map((article) => {
     const pair = article.metadata.translation_key ? getTranslationPair(article.metadata.translation_key) : null;
-    const xhtml = pair
+    const xhtml = pair && article.metadata.translation_key !== "free-llm-api"
       ? sitemapXhtmlLinks([
           { hreflang: "fa-IR", href: resolveUrl(pair.fa) },
           { hreflang: "en", href: article.metadata.canonical_target },
