@@ -424,6 +424,18 @@ for (const slug of enGuideSlugs) {
 if (!sitemapLocs.has("https://llm.persiantoolbox.ir/")) throw new Error("Sitemap missing homepage");
 if (!sitemapLocs.has("https://llm.persiantoolbox.ir/en/")) throw new Error("Sitemap missing English homepage");
 
+const movedTranslations = new Map();
+for (const slug of ["free-llm-api", "llm-api-rate-limit-429", "api-key-security"]) {
+  const oldUrl = canonicalOrigin + "guides/" + slug + "/";
+  const target = "https://persiantoolbox.ir/blog/" + slug;
+  if (sitemap.includes(oldUrl) || !builtIndex.includes('href="' + target + '"')) {
+    throw new Error("Migrated guide still indexed or missing from home: " + slug);
+  }
+  if (slug !== "api-key-security") {
+    movedTranslations.set(canonicalOrigin + "guides/en/en-" + slug + "/", target);
+  }
+}
+
 // Check no bare fa hreflang, and validate reciprocal clusters
 const xhtmlNs = "http://www.w3.org/1999/xhtml";
 for (const entry of urlEntries) {
@@ -439,9 +451,16 @@ for (const entry of urlEntries) {
   // Must include x-default
   if (!hreflangs.includes("x-default")) throw new Error(`Sitemap ${entry.loc} missing x-default hreflang`);
   
-  // Every alternate href must also exist as a loc
+  const movedTarget = movedTranslations.get(entry.loc);
+  if (movedTarget) {
+    const expected = new Map([["fa-IR", movedTarget], ["x-default", movedTarget], ["en", entry.loc]]);
+    if (linkArr.length !== expected.size || new Set(hreflangs).size !== expected.size ||
+        linkArr.some(link => expected.get(link["@_hreflang"]) !== link["@_href"])) {
+      throw new Error("Incorrect migrated translation cluster for " + entry.loc);
+    }
+  }
   for (const href of hrefs) {
-    if (!sitemapLocs.has(href) && !href.startsWith("https://llm.persiantoolbox.ir/#")) throw new Error(`Sitemap alternate ${href} referenced from ${entry.loc} is missing as a <loc>`);
+    if (href !== movedTarget && !sitemapLocs.has(href) && !href.startsWith("https://llm.persiantoolbox.ir/#")) throw new Error(`Sitemap alternate ${href} referenced from ${entry.loc} is missing as a <loc>`);
   }
   
   // Check no two real lang codes point to same URL (excluding x-default matching fa-IR)
@@ -463,7 +482,6 @@ const pairMap = {
   "practical-free-llm-api-iran": { fa: "https://llm.persiantoolbox.ir/guides/practical-free-llm-api-iran/", en: "https://llm.persiantoolbox.ir/guides/en/en-practical-free-llm-api-iran/" },
   "build-persian-chatbot-python": { fa: "https://llm.persiantoolbox.ir/guides/build-persian-chatbot-python-free-llm-api/", en: "https://llm.persiantoolbox.ir/guides/en/en-build-persian-chatbot-python/" },
   "fix-llm-api-401-403-model-not-found": { fa: "https://llm.persiantoolbox.ir/guides/fix-llm-api-401-403-model-not-found/", en: "https://llm.persiantoolbox.ir/guides/en/en-fix-llm-api-401-403/" },
-  "llm-api-rate-limit-429": { fa: "https://llm.persiantoolbox.ir/guides/llm-api-rate-limit-429/", en: "https://llm.persiantoolbox.ir/guides/en/en-llm-api-rate-limit-429/" },
   "use-free-llm-api-nodejs": { fa: "https://llm.persiantoolbox.ir/guides/use-free-llm-api-nodejs/", en: "https://llm.persiantoolbox.ir/guides/en/en-use-free-llm-api-nodejs/" }
 };
 for (const [key, urls] of Object.entries(pairMap)) {

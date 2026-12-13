@@ -135,7 +135,13 @@ try {
       throw new Error(`${article.slug}: FAQ source content must produce FAQPage JSON-LD`);
     }
     if (!article.hasFaq && faq) throw new Error(`${article.slug}: FAQPage JSON-LD requires source FAQ content`);
-    if (!sitemap.includes(`<loc>${article.canonical_target}</loc>`)) {
+    if (["api-key-security", "free-llm-api", "llm-api-rate-limit-429"].includes(article.slug)) {
+      const target = "https://persiantoolbox.ir/blog/" + article.slug;
+      const inventory = await readFile(path.join(destination, "llms.txt"), "utf8");
+      if (sitemap.includes(article.canonical_target) || inventory.includes(article.canonical_target) || !inventory.includes(target)) {
+        throw new Error(`${article.slug}: invalid migrated guide references`);
+      }
+    } else if (!sitemap.includes(`<loc>${article.canonical_target}</loc>`)) {
       throw new Error(`${article.slug}: sitemap entry is missing`);
     }
   }
