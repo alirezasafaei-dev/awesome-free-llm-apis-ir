@@ -1,3 +1,4 @@
+import { updateGuideLinks } from "./migrated-guide-links.mjs";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -407,3 +408,4 @@ buildMeta.persian_article_count = articles.length;
 await writeFile(metaPath, `${JSON.stringify(buildMeta, null, 2)}\n`);
 
 console.log(`Built ${articles.length} Persian article pages and added them to sitemap, llms.txt, homepage and build metadata.`);
+await updateGuideLinks(destination);
